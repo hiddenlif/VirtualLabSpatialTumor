@@ -4,9 +4,11 @@ Fieldnotes is an interactive, measured 2D colorectal cancer investigation: inspe
 
 This repository contains the completed first local release, its audited reduced input, and the retained investigation. Later scientific and product updates can build on this version.
 
-![Fieldnotes Spatial Lab, approved static design concept](reports/spatial-lab-final.png)
+**Even the most accurate reconstruction shifted the spatial result by 20.9 percentage points.** In one retained case, rebuilding a hidden protein channel moved the marker-high proximity statistic from 71.4% to 92.3%. All three methods compared gave the same shift, including the one with the lowest channel error. Marker-high is an intensity threshold, not a CD8 T-cell identity call. [Read the case](docs/INVESTIGATION.md#a-retained-failure) · [Capture of the case in an earlier interface](reports/reconstruction-screen.png)
 
-Approved static design concept. [Running application capture](reports/atlas-screen-v2.png).
+![Capture of the running Fieldnotes Spatial Lab application, showing a tissue region as a map of annotated cells beside its CD8-to-tumor proximity statistic](reports/atlas-screen-v2.png)
+
+Capture of the running application, showing a different region from the case above. The earlier [design mockup](reports/spatial-lab-final.png) is also available.
 
 The interface shares its palette, navigation and typography with [Culture Lab](https://github.com/hiddenlif/VirtualLabIPSCBioreactor), the iPSC bioreactor lab. The map retains actual source coordinates; annotated cells stay stationary. [Interface design and verification](design-qa.md).
 
@@ -71,4 +73,13 @@ The source is [Schürch's Mendeley Data V1 deposit](https://data.mendeley.com/da
 
 This release analyzes processed 2D centroids. It does not rerun image segmentation, establish a registered tumor boundary, reconstruct patient-specific 3D tissue, or predict clinical outcomes. Ridge regression is the fitted model; the application has no autonomous LLM connection.
 
-See the [public-release review](reports/public-release-review/README.md) for current checks. The source dataset's CC BY 4.0 licence is separate from the project code; no project-code licence has been assigned.
+See the [public-release review](reports/public-release-review/README.md) for checks made at release.
+
+### Reuse terms
+
+| Material | Terms |
+|---|---|
+| Source dataset | CC BY 4.0, with [attribution](DATA_ATTRIBUTION.md) to the original authors |
+| Project code | No project-code licence has been assigned |
+
+The source dataset's CC BY 4.0 licence is separate from the project code and does not extend to it.
