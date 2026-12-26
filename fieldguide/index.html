@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<title>Field guide · Spatial Tumor Atlas</title>
+<meta name="description" content="A guided, offline reading of the saved reconstruction case summaries in the Spatial Tumor Atlas.">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script>
+try {
+  var savedTheme = localStorage.getItem('fieldguide-theme');
+  if (savedTheme === 'light' || savedTheme === 'dark') document.documentElement.setAttribute('data-theme', savedTheme);
+} catch (e) { /* Storage may be unavailable for local files. */ }
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the guide</a>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <a class="brand" href="#top">
+      <svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true" focusable="false">
+        <path d="M8 17C7 11 13 7 18 9S26 13 24 19S16 26 12 24S8.5 20 8 17Z" stroke="currentColor" stroke-width="1.4"/>
+        <circle cx="16" cy="16.5" r="3.6" fill="currentColor"/>
+        <path d="M3.5 11V3.500H11M21 3.500H28.500V11M28.500 21V28.500H21M11 28.500H3.500V21" stroke="currentColor" stroke-width="2"/>
+      </svg>
+      <span>Virtual Lab</span>
+    </a>
+    <nav aria-label="Sections" id="section-nav" hidden>
+      <a href="#case">Case</a>
+      <a href="#rows">Rows</a>
+      <a href="#methods">Methods</a>
+      <a href="#masks">Masks</a>
+      <a href="#sensitivity">Sensitivity</a>
+      <a href="#sources">Sources</a>
+    </nav>
+    <div class="masthead-tools">
+      <button type="button" class="text-button" id="guide-open" hidden>Guided reading</button>
+      <label class="theme-control">Theme
+        <select id="theme">
+          <option value="auto">Auto</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+    </div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="hero" id="top">
+    <h1>How far did the proximity reading move?</h1>
+    <div class="hero-body">
+      <div class="hero-copy">
+        <p class="deck">Part of a CD8 protein channel was hidden, then filled in by three methods. This field guide follows the saved results from a single tissue region to all seven reporting patients.</p>
+        <p class="meta" id="hero-meta">Spatial Tumor Atlas · retrospective statistical analysis · de-identified summaries</p>
+      </div>
+      <aside class="invite" id="invite" aria-labelledby="invite-title" hidden>
+        <h2 id="invite-title">First time here?</h2>
+        <p>Seven short steps set up each chart for you and point to what to read.</p>
+        <div class="button-row">
+          <button type="button" class="button" id="invite-start">Start the guided reading</button>
+          <button type="button" class="text-button" id="invite-dismiss">Explore freely</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <noscript>
+    <div class="status-panel">
+      <h2>JavaScript is switched off</h2>
+      <p>The charts and tables are drawn in the browser from a local file. Allow JavaScript for this page, or read <a href="../docs/INVESTIGATION.md">the written investigation</a> and <a href="../reports/study-v1/reconstruction.csv">the source CSV</a>.</p>
+    </div>
+  </noscript>
+
+  <div id="status" class="status-panel" role="alert" hidden></div>
+
+  <div id="content" hidden>
+    <section class="definitions" aria-label="Key terms">
+      <dl>
+        <div>
+          <dt>Marker-high</dt>
+          <dd id="define-marker">A cell whose processed CD8 intensity reaches the study’s fixed cut-off. The term describes signal strength. Cell identity and diagnosis require separate evidence.</dd>
+        </div>
+        <div>
+          <dt>Proximity</dt>
+          <dd>The share of marker-high, non-tumor cells whose nearest tumor cell center lies within 80 pixels in the same region.</dd>
+        </div>
+        <div>
+          <dt>Reported and reconstructed</dt>
+          <dd>Reported proximity uses the measured values. Reconstructed proximity uses the same region after the hidden values were filled in.</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="chapter" id="case" aria-labelledby="case-title">
+      <div class="chapter-head">
+        <h2 id="case-title" tabindex="-1">Two cases kept on the record</h2>
+        <p>The investigation retains two regions from the same patient where reconstruction moved the proximity reading by a wide margin.</p>
+      </div>
+      <div class="controls" id="case-controls"></div>
+      <div id="case-output"></div>
+    </section>
+
+    <section class="chapter" id="rows" aria-labelledby="rows-title">
+      <div class="chapter-head">
+        <h2 id="rows-title" tabindex="-1">Reported and reconstructed, region by region</h2>
+        <p>Each line joins the two proximity values from one CSV row. Choose a region to inspect the three rows that share its hidden cells.</p>
+      </div>
+      <div class="controls" id="rows-controls"></div>
+      <div class="rows-layout">
+        <div class="rows-list">
+          <div class="figure-bar">
+            <p class="count" id="rows-count" role="status"></p>
+            <div id="rows-legend"></div>
+          </div>
+          <p class="pick-line" id="pick-line"></p>
+          <div id="rows-output"></div>
+        </div>
+        <div class="inspector" id="inspector" role="region" aria-labelledby="inspector-title">
+          <h3 id="inspector-title" tabindex="-1">Paired rows</h3>
+          <div id="inspector-output"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="chapter split" id="methods" aria-labelledby="methods-title">
+      <div class="chapter-side">
+        <div class="chapter-head">
+          <h2 id="methods-title" tabindex="-1">Three ways to fill the gap</h2>
+          <p>Compare the methods in a fixed order, or rank them on one measure at a time. A rank covers only the measure and mask shown.</p>
+        </div>
+        <div class="controls stacked" id="methods-controls"></div>
+      </div>
+      <div class="chapter-figure" id="methods-output"></div>
+    </section>
+
+    <section class="chapter split" id="masks" aria-labelledby="masks-title">
+      <div class="chapter-side">
+        <div class="chapter-head">
+          <h2 id="masks-title" tabindex="-1">Scattered gaps, contiguous gaps</h2>
+          <p>Both masks hide 30% of eligible cells in a region, rounded down. One scatters the gaps. The other removes a continuous vertical band.</p>
+        </div>
+        <div class="controls stacked" id="masks-controls"></div>
+        <div id="masks-key"></div>
+      </div>
+      <div class="chapter-figure" id="masks-output"></div>
+    </section>
+
+    <section class="chapter" id="sensitivity" aria-labelledby="sensitivity-title">
+      <div class="chapter-head">
+        <h2 id="sensitivity-title" tabindex="-1">How much depends on the draw?</h2>
+        <p>Two checks use the saved rows: where the mask landed within a region, then which patients contribute to the average. The study’s separate radius and position checks are kept in <a href="../reports/study-v1/sensitivity.json">sensitivity.json</a>.</p>
+      </div>
+      <div class="controls" id="sensitivity-controls"></div>
+      <div class="two-up" id="sensitivity-output"></div>
+    </section>
+
+    <section class="chapter" id="sources" aria-labelledby="sources-title">
+      <div class="chapter-head">
+        <h2 id="sources-title" tabindex="-1">From the page back to the file</h2>
+        <p>The selected row appears here field by field, followed by the checks this page runs on the data it was given.</p>
+      </div>
+      <div id="trace-output"></div>
+      <div id="checks-output"></div>
+      <div id="averages-output"></div>
+      <div class="source-notes">
+        <h3>Source files and data</h3>
+        <ul>
+          <li><a href="../reports/study-v1/reconstruction.csv">reports/study-v1/reconstruction.csv</a>, the 504 saved case summaries. Recorded SHA-256: <code>c126e1fd59d9352f576c03449fe0b75fc24043c98d9326758ca0a6f231098e69</code></li>
+          <li><a href="../docs/INVESTIGATION.md">docs/INVESTIGATION.md</a>, the written results and retained cases</li>
+          <li><a href="../docs/METHODS.md">docs/METHODS.md</a>, definitions and study design</li>
+          <li><a href="../DATA_ATTRIBUTION.md">DATA_ATTRIBUTION.md</a>, attribution, changes and licence</li>
+        </ul>
+        <p>Underlying dataset: Schürch, Christian (2020), “Coordinated cellular neighborhoods orchestrate antitumoral immunity at the colorectal cancer invasive front”, Mendeley Data, V1, DOI <a href="https://doi.org/10.17632/mpjzbtfgfr.1" rel="noreferrer">10.17632/mpjzbtfgfr.1</a>, licensed <a href="https://creativecommons.org/licenses/by/4.0/" rel="noreferrer">CC BY 4.0</a>. The reconstructions and summaries were added by this project.</p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="colophon">
+  <p>Field guide to the Spatial Tumor Atlas. Works from local files. For research reading; it offers no clinical guidance.</p>
+</footer>
+
+<aside class="dock" id="dock" aria-labelledby="dock-title" hidden>
+  <div class="dock-inner">
+    <div class="dock-copy">
+      <p class="meta" id="dock-step"></p>
+      <h2 id="dock-title" tabindex="-1"></h2>
+      <p id="dock-text"></p>
+    </div>
+    <div class="button-row">
+      <button type="button" class="text-button" id="dock-close">Close</button>
+      <button type="button" class="button quiet" id="dock-back">Back</button>
+      <button type="button" class="button" id="dock-next">Next</button>
+    </div>
+  </div>
+</aside>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

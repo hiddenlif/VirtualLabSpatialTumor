@@ -7,6 +7,20 @@
 </picture>
 </h1>
 
+## When does a better reconstruction give a worse estimate?
+
+Ridge regression reduced channel error but increased error in the proximity estimate relative to the training median in **24 of 82** evaluable random masks and **7 of 84** contiguous bands. Two triplets lacked a defined reconstructed fraction. Seven patients contributed the 28 regions.
+
+**[Read the paper](PAPER.pdf)** · [Text version](PAPER.md) · [Reader files](fieldguide/index.html) · [Changes](CHANGELOG.md)
+
+**Try it offline.** Extract the full ZIP and open `fieldguide/index.html` in a browser. Start with the saved case. Change the mask and compare each patient’s contribution. These retrospective results describe the source data only.
+
+**Verify the result.** From the extracted folder, run `python paired_audit.py`.
+
+[Paired plan](docs/PAIRED_PLAN.md) · [Results](reports/paired-audit.json) · [Data attribution](DATA_ATTRIBUTION.md)
+
+## Original Fieldnotes application
+
 <p align="center"><a href="#run-locally"><b>Run</b></a> · <a href="docs/INVESTIGATION.md#a-retained-failure"><b>Case</b></a> · <a href="#executed-results"><b>Results</b></a> · <a href="#data-and-scope"><b>Data</b></a></p>
 
 **Fieldnotes** is an interactive atlas of measured 2D colorectal cancer data. The app includes an audited subset of the data and a saved investigation.

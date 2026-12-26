@@ -1,0 +1,126 @@
+{
+  "contrasts": {
+    "band_median": {
+      "better_intensity": 81,
+      "channel": {
+        "bootstrap": [
+          -0.48577613700230277,
+          -0.2503458136965132
+        ],
+        "leave_one_out": [
+          -0.3994440493754634,
+          -0.30527128234808565
+        ],
+        "mean": -0.3589796752351155,
+        "negative_people": 7
+      },
+      "discordant": 7,
+      "pairs": 84,
+      "proximity_pp": {
+        "bootstrap": [
+          -0.9704694563499341,
+          -0.04556348538648939
+        ],
+        "leave_one_out": [
+          -0.44944633152244506,
+          -0.10090418134133845
+        ],
+        "mean": -0.38523971273352436,
+        "negative_people": 6
+      },
+      "undefined": 0
+    },
+    "band_spatial": {
+      "better_intensity": 68,
+      "channel": {
+        "bootstrap": [
+          -0.33209577808158197,
+          -0.11592601928456188
+        ],
+        "leave_one_out": [
+          -0.28670589804477437,
+          -0.2076260159739263
+        ],
+        "mean": -0.23585977965404345,
+        "negative_people": 6
+      },
+      "discordant": 6,
+      "pairs": 84,
+      "proximity_pp": {
+        "bootstrap": [
+          -0.9715514116101726,
+          -0.07323814230690964
+        ],
+        "leave_one_out": [
+          -0.4632707110621623,
+          -0.12463302388675625
+        ],
+        "mean": -0.4005909406904477,
+        "negative_people": 7
+      },
+      "undefined": 0
+    },
+    "random_median": {
+      "better_intensity": 82,
+      "channel": {
+        "bootstrap": [
+          -0.49145727106842624,
+          -0.25389453742856544
+        ],
+        "leave_one_out": [
+          -0.39889350886745967,
+          -0.3038148807235008
+        ],
+        "mean": -0.360748785336154,
+        "negative_people": 7
+      },
+      "discordant": 24,
+      "pairs": 82,
+      "proximity_pp": {
+        "bootstrap": [
+          -0.016000291474938554,
+          0.12309130133232475
+        ],
+        "leave_one_out": [
+          0.015951077294899925,
+          0.06632142740143739
+        ],
+        "mean": 0.04679453374688915,
+        "negative_people": 1
+      },
+      "undefined": 2
+    },
+    "random_spatial": {
+      "better_intensity": 76,
+      "channel": {
+        "bootstrap": [
+          -0.5358244778508643,
+          -0.32484124724049346
+        ],
+        "leave_one_out": [
+          -0.48204756220906103,
+          -0.4023693308665916
+        ],
+        "mean": -0.4360286666392717,
+        "negative_people": 7
+      },
+      "discordant": 28,
+      "pairs": 82,
+      "proximity_pp": {
+        "bootstrap": [
+          0.019828116330879098,
+          0.25221270240337756
+        ],
+        "leave_one_out": [
+          0.056842493381904495,
+          0.1402105451627618
+        ],
+        "mean": 0.11845513947008293,
+        "negative_people": 1
+      },
+      "undefined": 2
+    }
+  },
+  "rows": 504,
+  "source_sha256": "c126e1fd59d9352f576c03449fe0b75fc24043c98d9326758ca0a6f231098e69"
+}
