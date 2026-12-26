@@ -1,10 +1,24 @@
-# Virtual Lab: spatial tumor atlas
+<h1>
+<picture>
+  <source media="(max-width: 560px) and (prefers-color-scheme: dark)" srcset="docs/repository/cover-phone-dark.svg">
+  <source media="(max-width: 560px)" srcset="docs/repository/cover-phone.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/repository/cover-dark.svg">
+  <img src="docs/repository/cover.svg" width="100%" alt="Virtual Lab: spatial tumor atlas. Schematic drawing of overlapping tissue-like shapes in fine outline, with one square frame showing dense detail and an unlabelled scale bar">
+</picture>
+</h1>
 
-Fieldnotes is an interactive, measured 2D colorectal cancer investigation: inspect cells, quantify CD8-to-tumor proximity, challenge assumptions, recover a deliberately masked protein channel, and explore hypothetical movement.
+<p align="center"><a href="#run-locally"><b>Run</b></a> · <a href="docs/INVESTIGATION.md#a-retained-failure"><b>Case</b></a> · <a href="#executed-results"><b>Results</b></a> · <a href="#data-and-scope"><b>Data</b></a></p>
 
-This repository contains the completed first local release, its audited reduced input, and the retained investigation. Later scientific and product updates can build on this version.
+**Fieldnotes** is an interactive atlas of measured 2D colorectal cancer data. The app includes an audited subset of the data and a saved investigation.
 
-**Even the most accurate reconstruction shifted the spatial result by 20.9 percentage points.** In one retained case, rebuilding a hidden protein channel moved the marker-high proximity statistic from 71.4% to 92.3%. All three methods compared gave the same shift, including the one with the lowest channel error. Marker-high is an intensity threshold, not a CD8 T-cell identity call. [Read the case](docs/INVESTIGATION.md#a-retained-failure) · [Capture of the case in an earlier interface](reports/reconstruction-screen.png)
+<picture>
+  <source media="(max-width: 560px) and (prefers-color-scheme: dark)" srcset="docs/repository/guide-phone-dark.svg">
+  <source media="(max-width: 560px)" srcset="docs/repository/guide-phone.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/repository/guide-dark.svg">
+  <img src="docs/repository/guide.svg" width="100%" alt="In one retained case the marker-high proximity statistic moved from 71.4% to 92.3% after reconstruction.">
+</picture>
+
+In one case, the marker-high proximity statistic rose from **71.4% to 92.3%** after reconstruction of a hidden protein channel. Even the method with the lowest channel error showed the same shift. The marker threshold alone cannot establish CD8 T-cell identity. [Read the case](docs/INVESTIGATION.md#a-retained-failure) · [Capture of the case in an earlier interface](reports/reconstruction-screen.png)
 
 ![Capture of the running Fieldnotes Spatial Lab application, showing a tissue region as a map of annotated cells beside its CD8-to-tumor proximity statistic](reports/atlas-screen-v2.png)
 
