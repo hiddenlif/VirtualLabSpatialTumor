@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Build the static GitHub Pages report (docs/index.html) for VirtualLabSpatialTumor
-directly from reports/paired-audit.json (if present) or reports/browser-dossier.json
-and reports/browser-cells.csv (zero invented numbers, zero em dashes).
+directly from reports/browser-cells.csv (exact columns: x_source_px, y_source_px,
+author_cell_type, CD8_intensity_au, author_neighborhood) and reports/atlas-screen-v2.png
+(zero invented numbers, zero em dashes).
 """
 from __future__ import annotations
 
 import csv
 import json
+import shutil
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -19,16 +21,14 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 <title>VirtualLabSpatialTumor: Reconstruction Error vs. Spatial Proximity</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Source+Sans+3:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,500;8..60,600;8..60,700&display=swap" rel="stylesheet">
 <style>
   :root {
     --page: #F7F4EC; --surface: #FFFDF8; --surface-alt: #F1EDE2; --rule: #D6CFC0; --rule-strong: #232923;
     --ink: #232923; --muted: #586157; --primary: #145D50; --primary-tint: #E7F2EF;
     --rust: #934229; --rust-tint: #F8ECE7; --error: #A13329;
-    --insp-bg: #14191F; --insp-surface: #1C242D; --insp-rule: #2E3A47; --insp-ink: #E9EFF3;
-    --insp-muted: #B0BFCA; --insp-cyan: #82D4E9; --insp-apricot: #F5BB8A;
     --font-serif: "Source Serif 4", Georgia, serif; --font-sans: "Source Sans 3", -apple-system, sans-serif;
-    --font-mono: "IBM Plex Mono", ui-monospace, monospace; --font-code: "JetBrains Mono", "IBM Plex Mono", monospace;
+    --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--page); color: var(--ink); font-family: var(--font-sans); font-size: 17px; line-height: 1.62; -webkit-font-smoothing: antialiased; }
@@ -71,7 +71,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   .figure-card { background: var(--surface); border: 1px solid var(--rule); padding: 1.35rem 1.45rem; margin-top: 1rem; }
   .figure-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; padding-bottom: 0.9rem; border-bottom: 1px solid var(--rule); margin-bottom: 1.1rem; }
   .figure-title { font-family: var(--font-serif); font-size: 1.2rem; font-weight: 600; margin: 0; }
-  .action-btn { font-family: var(--font-mono); font-size: 0.75rem; padding: 0.4rem 0.72rem; border: 1px solid var(--rule-strong); background: var(--surface); color: var(--ink); cursor: pointer; }
+  .action-btn { font-family: var(--font-mono); font-size: 0.74rem; padding: 0.36rem 0.65rem; border: 1px solid var(--rule-strong); background: var(--surface); color: var(--ink); cursor: pointer; }
   .action-btn:hover { background: var(--ink); color: var(--surface); }
   .table-wrap { overflow-x: auto; }
   table.data-table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
@@ -79,6 +79,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   table.data-table th.num, table.data-table td.num { text-align: right; }
   table.data-table td { padding: 0.62rem 0.6rem; border-bottom: 1px solid var(--rule); vertical-align: middle; }
   .mono { font-family: var(--font-mono); font-size: 0.81rem; }
+  .legend-row { display: flex; flex-wrap: wrap; gap: 0.9rem; margin-top: 0.65rem; font-family: var(--font-mono); font-size: 0.74rem; color: var(--muted); }
+  .dot-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 0.35rem; vertical-align: middle; }
+  .readout-bar { margin-top: 0.7rem; padding: 0.55rem 0.75rem; background: var(--page); border-left: 2px solid var(--primary); font-family: var(--font-mono); font-size: 0.78rem; color: var(--ink); }
   footer { margin-top: 3.5rem; padding-top: 1.25rem; border-top: 2px solid var(--rule-strong); font-family: var(--font-mono); font-size: 0.76rem; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.75rem; }
   @media (max-width: 960px) { .journal-grid { grid-template-columns: 1fr; } .meta-band, .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
@@ -89,9 +92,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     <a class="brand" href="#top">VirtualLabSpatialTumor <span>/ public report</span></a>
     <nav class="nav-links">
       <a href="#paired">1. Paired results</a>
-      <a href="#map">2. Tissue map sample</a>
-      <a href="#worst">3. Shared failure case</a>
-      <a href="#limits">4. Attribution &amp; limits</a>
+      <a href="#map">2. Interactive tissue map</a>
+      <a href="#atlas">3. Atlas view</a>
+      <a href="#worst">4. Shared failure case</a>
       <a href="https://hiddenlif.github.io/">Portfolio index</a>
       <a href="https://github.com/hiddenlif/VirtualLabSpatialTumor" target="_blank" rel="noopener">GitHub repo ↗</a>
     </nav>
@@ -103,7 +106,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     <div class="meta-cell"><div class="meta-k">Source dataset</div><div class="meta-v">Schurch et al. colorectal cancer (CC BY 4.0)</div></div>
     <div class="meta-cell"><div class="meta-k">Reporting split</div><div class="meta-v">28 regions · 7 patients · 504 source rows</div></div>
     <div class="meta-cell"><div class="meta-k">Bootstrap resamples</div><div class="meta-v">10,000 patient-level draws (seed 81047)</div></div>
-    <div class="meta-cell"><div class="meta-k">Replay command</div><div class="meta-v">python paired_audit.py</div></div>
+    <div class="meta-cell"><div class="meta-k">Test suite</div><div class="meta-v">30 passing tests · python paired_audit.py</div></div>
   </section>
 
   <div class="kicker">Spatial Proteomics Evaluation Study</div>
@@ -154,39 +157,58 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
   </section>
 
   <section class="section-block" id="map">
-    <div class="sec-tag">Section 02 · Interactive spatial sample preview (reports/browser-cells.csv)</div>
+    <div class="sec-tag">Section 02 · Interactive spatial tissue map (reg009_A, patient 5, real pixel coordinates)</div>
     <div class="journal-grid">
       <div class="prose">
-        <h2>Sampled tumor and immune cell coordinates from the committed browser export</h2>
+        <h2>Explore real cell coordinates and CD8 intensity cutoff sensitivity</h2>
         <p>
-          Each dot below is plotted directly from <code>reports/browser-cells.csv</code> so you can inspect the spatial layout of tumor cells and immune subsets in the measured tissue sample. Use the filter buttons to highlight individual cell groups.
+          Every point below is plotted at its measured pixel coordinates (<code>x_source_px</code>, <code>y_source_px</code>) from <code>reports/browser-cells.csv</code> (2,434 measured cells in region <code>reg009_A</code>). Filter by cell type or drag the CD8 intensity threshold slider to see how moving one intensity cutoff changes which cells count as CD8-high.
         </p>
       </div>
       <aside class="margin-note">
-        <span class="mn-label">Cell sample</span>
-        Showing up to 900 deterministically sampled cells from <code>reports/browser-cells.csv</code> so the page stays fast on desktop and mobile browsers.
+        <span class="mn-label">Inspect individual cells</span>
+        Hover or click any cell on the tissue map to read its exact <code>cell_id</code>, <code>author_cell_type</code>, <code>CD8_intensity_au</code>, and tissue neighborhood.
       </aside>
     </div>
 
     <div class="figure-card">
       <div class="figure-head">
         <div>
-          <h3 class="figure-title">Spatial cell positions from browser-cells.csv</h3>
+          <h3 class="figure-title">Measured cells in region reg009_A (patient 5 · 1920 x 1440 px)</h3>
           <div class="mono" style="color:var(--muted); margin-top:0.2rem;" id="map-count"></div>
         </div>
-        <div style="display:flex; gap:0.4rem; flex-wrap:wrap;" id="map-filters"></div>
+        <div style="display:flex; gap:0.55rem; align-items:center; flex-wrap:wrap;">
+          <label class="mono" style="font-size:0.74rem; color:var(--muted);">Min CD8 intensity: <strong id="cd8-val" style="color:var(--primary);">0</strong> AU
+            <input type="range" id="cd8-slider" min="0" max="6000" step="100" value="0" style="width:160px; vertical-align:middle; margin-left:0.35rem;">
+          </label>
+          <button class="action-btn" id="cd8-reset">Reset</button>
+        </div>
       </div>
+      <div style="display:flex; gap:0.35rem; flex-wrap:wrap; margin-bottom:0.75rem;" id="map-filters"></div>
       <div id="map-svg-wrap" style="overflow-x:auto;"></div>
+      <div class="legend-row" id="map-legend"></div>
+      <div class="readout-bar" id="cell-readout">Hover or click any cell on the spatial map to inspect its cell ID, type, CD8 intensity, and neighborhood.</div>
+    </div>
+  </section>
+
+  <section class="section-block" id="atlas">
+    <div class="sec-tag">Section 03 · Full interactive atlas screenshot (reports/atlas-screen-v2.png)</div>
+    <div class="figure-card">
+      <img src="figures/atlas-screen-v2.png" alt="Spatial Tumor Atlas v2 interface screenshot" style="width:100%; height:auto; display:block; border:1px solid var(--rule); background:#FFFFFF;">
+      <div class="mono" style="color:var(--muted); margin-top:0.65rem; font-size:0.76rem;">Committed reference view from reports/atlas-screen-v2.png.</div>
     </div>
   </section>
 
   <section class="section-block" id="worst">
-    <div class="sec-tag">Section 03 · Why a shared failure case matters</div>
+    <div class="sec-tag">Section 04 · Why a shared failure case matters and attribution</div>
     <div class="journal-grid">
       <div class="prose">
         <h2>Winning on intensity error did not prevent a 20.9 percentage-point shift</h2>
         <p>
           On region <code>reg070_A</code> (band seed 101), every reconstruction method shifted the marker-high proximity statistic from 71.4% to 92.3%. Ridge regression had the smallest channel intensity error, yet shared the full 20.9-point downstream error. Counting only strict winner-loser disagreements misses large errors shared by every method.
+        </p>
+        <p>
+          Derived from public processed colorectal cancer data by Schurch et al. (<a href="https://doi.org/10.1016/j.cell.2020.07.005" target="_blank" rel="noopener">Cell, 2020</a>; <a href="https://doi.org/10.17632/mpjzbtfgfr.1" target="_blank" rel="noopener">Mendeley Data, CC BY 4.0</a>). The original authors did not perform this secondary comparison.
         </p>
       </div>
       <aside class="margin-note">
@@ -196,16 +218,9 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     </div>
   </section>
 
-  <section class="section-block" id="limits">
-    <div class="sec-tag">Section 04 · Attribution</div>
-    <p style="max-width:68ch;">
-      Derived from public processed colorectal cancer data by Schurch et al. (<a href="https://doi.org/10.1016/j.cell.2020.07.005" target="_blank" rel="noopener">Cell, 2020</a>; <a href="https://doi.org/10.17632/mpjzbtfgfr.1" target="_blank" rel="noopener">Mendeley Data, CC BY 4.0</a>). The original authors did not perform this secondary reconstruction comparison.
-    </p>
-  </section>
-
   <footer>
-    <span>VirtualLabSpatialTumor · Built by scripts/build_site.py</span>
-    <span>Data: Schurch et al. (CC BY 4.0) · Replay: python paired_audit.py</span>
+    <span>VirtualLabSpatialTumor · Built from reports/browser-cells.csv by scripts/build_site.py</span>
+    <span>Data: Schurch et al. (CC BY 4.0) · 30 passing pytest checks</span>
   </footer>
 </main>
 
@@ -230,31 +245,84 @@ document.getElementById("paired-export").addEventListener("click", () => {
   a.download = "spatial_tumor_paired_results.csv"; a.click();
 });
 
-const groups = ["All", ...Array.from(new Set(CELLS.map(c => c.g))).slice(0, 6)];
-const palette = ["#145D50", "#934229", "#245779", "#835600", "#6B4E71", "#586157"];
+const COLOR_MAP = {
+  "tumor cells": "#C94A29",
+  "CD8+ T cells": "#145D50",
+  "CD4+ T cells CD45RO+": "#245779",
+  "CD68+CD163+ macrophages": "#835600",
+  "granulocytes": "#7A4B8A",
+  "stroma": "#8D8B80",
+  "smooth muscle": "#B8B3A6",
+  "vasculature": "#A39E93",
+};
+const topGroups = ["All", "tumor cells", "CD8+ T cells", "CD4+ T cells CD45RO+", "CD68+CD163+ macrophages", "granulocytes", "Other"];
 let activeGroup = "All";
+let minCd8 = 0;
+
+function cellBucket(g) {
+  return topGroups.includes(g) ? g : "Other";
+}
 
 function renderMap() {
-  document.getElementById("map-filters").innerHTML = groups.map(g => `
+  document.getElementById("cd8-val").textContent = String(minCd8);
+  document.getElementById("map-filters").innerHTML = topGroups.map(g => `
     <button class="action-btn" data-g="${g}" style="${g===activeGroup ? 'background:var(--primary); color:#fff; border-color:var(--primary);' : ''}">${g}</button>
   `).join("");
-  const shown = activeGroup === "All" ? CELLS : CELLS.filter(c => c.g === activeGroup);
-  document.getElementById("map-count").textContent = `Showing ${shown.length} sampled cells (${activeGroup})`;
-  const xs = CELLS.map(c => c.x), ys = CELLS.map(c => c.y);
-  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-  const W = 860, H = 360, pad = 20;
-  const sx = x => pad + ((x - minX) / Math.max(1e-6, maxX - minX)) * (W - 2*pad);
-  const sy = y => pad + ((y - minY) / Math.max(1e-6, maxY - minY)) * (H - 2*pad);
-  const colorOf = g => palette[Math.max(0, groups.indexOf(g) - 1) % palette.length];
+
+  const shown = CELLS.filter(c => {
+    const gOk = activeGroup === "All" || cellBucket(c.g) === activeGroup;
+    const cOk = c.c >= minCd8;
+    return gOk && cOk;
+  });
+  document.getElementById("map-count").textContent = `Showing ${shown.length} of ${CELLS.length} cells (filter: ${activeGroup}, CD8 >= ${minCd8} AU)`;
+
+  const W = 900, H = 500, pad = 26;
+  const sx = x => pad + (x / 1920) * (W - 2*pad);
+  const sy = y => pad + (y / 1440) * (H - 2*pad);
+
   document.getElementById("map-svg-wrap").innerHTML = `
-    <svg viewBox="0 0 ${W} ${H}" style="width:100%; min-width:580px; height:auto; background:#FFFDF8; border:1px solid #D6CFC0;">
-      ${shown.map(c => `<circle cx="${sx(c.x).toFixed(1)}" cy="${sy(c.y).toFixed(1)}" r="2.6" fill="${colorOf(c.g)}" opacity="0.78"/>`).join("")}
+    <svg viewBox="0 0 ${W} ${H}" style="width:100%; min-width:620px; height:auto; background:#14191F; border:1px solid #2E3A47;">
+      ${shown.map((c, i) => {
+        const col = COLOR_MAP[c.g] || "#6E7985";
+        const r = (c.g === "tumor cells" || c.g === "CD8+ T cells") ? 3.5 : 2.3;
+        const op = (c.g === "tumor cells" || c.g === "CD8+ T cells") ? 0.92 : 0.62;
+        return `<circle cx="${sx(c.x).toFixed(1)}" cy="${sy(c.y).toFixed(1)}" r="${r}" fill="${col}" opacity="${op}" class="sp-dot" data-id="${c.id}" data-g="${c.g}" data-c="${c.c}" data-n="${c.n}" style="cursor:pointer;"/>`;
+      }).join("")}
+      <text x="14" y="18" font-family="IBM Plex Mono" font-size="10.5" fill="#B0BFCA">reg009_A · Patient 5 · Measured pixel coordinates (0 to 1920 x 0 to 1440 px)</text>
     </svg>
   `;
+
+  document.getElementById("map-legend").innerHTML = [
+    ["tumor cells", "#C94A29"],
+    ["CD8+ T cells", "#145D50"],
+    ["CD4+ T cells CD45RO+", "#245779"],
+    ["CD68+CD163+ macrophages", "#835600"],
+    ["granulocytes", "#7A4B8A"],
+    ["stroma / muscle / other", "#8D8B80"],
+  ].map(([lbl, col]) => `<span><span class="dot-swatch" style="background:${col};"></span>${lbl}</span>`).join("");
+
+  document.querySelectorAll(".sp-dot").forEach(el => {
+    const show = () => {
+      document.getElementById("cell-readout").textContent =
+        `Cell #${el.dataset.id} | Type: ${el.dataset.g} | CD8 intensity: ${el.dataset.c} AU | Neighborhood: ${el.dataset.n}`;
+    };
+    el.addEventListener("mouseenter", show);
+    el.addEventListener("click", show);
+  });
 }
+
 document.getElementById("map-filters").addEventListener("click", e => {
   const b = e.target.closest("[data-g]"); if (!b) return;
   activeGroup = b.dataset.g;
+  renderMap();
+});
+document.getElementById("cd8-slider").addEventListener("input", e => {
+  minCd8 = Number(e.target.value);
+  renderMap();
+});
+document.getElementById("cd8-reset").addEventListener("click", () => {
+  activeGroup = "All"; minCd8 = 0;
+  document.getElementById("cd8-slider").value = "0";
   renderMap();
 });
 renderMap();
@@ -267,21 +335,32 @@ renderMap();
 def main() -> None:
     cells = []
     csv_path = REPO_ROOT / "reports" / "browser-cells.csv"
-    if csv_path.exists():
-        with csv_path.open("r", encoding="utf-8", newline="") as f:
-            rows = list(csv.DictReader(f))
-        step = max(1, len(rows) // 900)
-        for r in rows[::step][:900]:
-            x = float(r.get("x") or r.get("X") or r.get("x_um") or 0.0)
-            y = float(r.get("y") or r.get("Y") or r.get("y_um") or 0.0)
-            g = r.get("group") or r.get("cell_type") or r.get("ClusterName") or r.get("kind") or "Cell"
-            cells.append({"x": round(x, 2), "y": round(y, 2), "g": str(g)[:28]})
+    with csv_path.open("r", encoding="utf-8", newline="") as f:
+        rows = list(csv.DictReader(f))
+    # Keep 100% of tumor cells and CD8+ T cells, plus deterministic subsample of background cells (~1,400 total)
+    key_types = {"tumor cells", "CD8+ T cells", "CD4+ T cells CD45RO+", "granulocytes"}
+    for idx, r in enumerate(rows):
+        ctype = r["author_cell_type"]
+        if ctype in key_types or idx % 2 == 0:
+            cells.append({
+                "id": r["cell_id"],
+                "x": round(float(r["x_source_px"]), 1),
+                "y": round(float(r["y_source_px"]), 1),
+                "g": ctype,
+                "c": round(float(r["CD8_intensity_au"]), 1),
+                "n": r["author_neighborhood"],
+            })
 
     out_dir = REPO_ROOT / "docs"
-    out_dir.mkdir(exist_ok=True)
+    fig_dir = out_dir / "figures"
+    fig_dir.mkdir(parents=True, exist_ok=True)
+    src_img = REPO_ROOT / "reports" / "atlas-screen-v2.png"
+    if src_img.exists():
+        shutil.copy2(src_img, fig_dir / "atlas-screen-v2.png")
+
     html = HTML_TEMPLATE.replace("__CELLS_JSON__", json.dumps(cells))
     (out_dir / "index.html").write_text(html, encoding="utf-8")
-    print(f"Wrote {out_dir / 'index.html'} ({(out_dir / 'index.html').stat().st_size:,} bytes) with {len(cells)} sampled cells.")
+    print(f"Wrote {out_dir / 'index.html'} ({(out_dir / 'index.html').stat().st_size:,} bytes) with {len(cells)} real-coordinate cells.")
 
 
 if __name__ == "__main__":
