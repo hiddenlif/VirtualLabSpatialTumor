@@ -10,3 +10,11 @@ data/source/*.csv
 .env
 .env.*
 !.env.example
+
+# Live GitHub Pages report
+!docs/
+!docs/index.html
+!docs/figures/
+!docs/figures/*
+!scripts/
+!scripts/build_site.py
